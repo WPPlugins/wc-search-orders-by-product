@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WC Search Orders By Product\n"
+"POT-Creation-Date: 2017-08-05 01:27+0530\n"
+"PO-Revision-Date: 2017-08-05 01:28+0530\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Poedit 2.0.1\n"
+"X-Poedit-Basepath: ..\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Poedit-Flags-xgettext: --add-comments=translators:\n"
+"X-Poedit-WPHeader: wc_search_orders_by_product.php\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+"X-Poedit-KeywordsList: __;_e;_n:1,2;_x:1,2c;_ex:1,2c;_nx:4c,1,2;esc_attr__;"
+"esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c;"
+"_n_noop:1,2;_nx_noop:3c,1,2;__ngettext_noop:1,2\n"
+"X-Poedit-SearchPath-0: .\n"
+"X-Poedit-SearchPathExcluded-0: *.js\n"
+
+#: classes/class-wc-search-orders-by-product-admin.php:24
+msgctxt "products select"
+msgid "No matches found"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:25
+msgctxt "products select"
+msgid "Loading failed"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:26
+msgctxt "products select"
+msgid "Please enter 1 or more characters"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:27
+msgctxt "products select"
+msgid "Please enter %qty% or more characters"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:28
+msgctxt "products select"
+msgid "Please delete 1 character"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:29
+msgctxt "products select"
+msgid "Please delete %qty% characters"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:30
+msgctxt "products select"
+msgid "You can only select 1 item"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:31
+msgctxt "products select"
+msgid "You can only select %qty% items"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:32
+msgctxt "products select"
+msgid "Loading more results&hellip;"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:33
+msgctxt "products select"
+msgid "Searching&hellip;"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:64
+msgid "Search for a product&hellip;"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:71
+msgid "Search by product types"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:84
+msgid "Grouped product"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:87
+msgid "External/Affiliate product"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:90
+msgid "Variable product"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:93
+msgid "Simple product"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:111
+msgid "Downloadable"
+msgstr ""
+
+#: classes/class-wc-search-orders-by-product-admin.php:119
+msgid "Virtual"
+msgstr ""
+
+#: includes/wc-search-orders-by-product-core-functions.php:17
+msgid ""
+"Another orders search by product plugin is already installed, Please "
+"deactivate it first to install this plugin."
+msgstr ""
+
+#: wc_search_orders_by_product.php:38
+msgid ""
+"WC Search Orders By Product plugin requires <a href=\"http://wordpress.org/"
+"extend/plugins/woocommerce/\">WooCommerce</a> plugins to be active!"
+msgstr ""
+
+#. Plugin Name of the plugin/theme
+msgid "WC Search Orders By Product"
+msgstr ""
+
+#. Plugin URI of the plugin/theme
+msgid "https://github.com/AkshayaDev/WC-Search-Orders-By-Product"
+msgstr ""
+
+#. Description of the plugin/theme
+msgid ""
+"A simple plugin that helps you search your WooCommerce orders by product."
+msgstr ""
+
+#. Author of the plugin/theme
+msgid "Akshaya Swaroop"
+msgstr ""
+
+#. Author URI of the plugin/theme
+msgid "https://github.com/AkshayaDev"
+msgstr ""
