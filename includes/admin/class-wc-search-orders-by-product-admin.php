@@ -1,34 +1,67 @@
 <?php
+/**
+ * WC_Search_Orders_By_Product
+ *
+ * @package WC_Search_Orders_By_Product
+ * @author      WC_Search_Orders_By_Product
+ * @link        https://github.com/AkshayaDev
+ * @since       1.0
+ * @version     1.0
+ */
 
-if(!defined('ABSPATH')) exit; // Exit if accessed directly
+defined( 'ABSPATH' ) || exit;
 
+/**
+ * WC_Search_Orders_By_Product_Admin Class.
+ *
+ * @class WC_Search_Orders_By_Product_Admin
+ */
 class WC_Search_Orders_By_Product_Admin {
 
-	public function __construct() {
+    /**
+     * WC_Search_Orders_By_Product_Admin Constructor.
+     */    
+    public function __construct() {
+        add_filter( 'plugin_action_links_' . WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_BASENAME, array( __CLASS__, 'plugin_action_links' ) );
+
 		//admin script and style
-		add_action('admin_enqueue_scripts', array(&$this, 'sobp_enqueue_admin_script'));
+		add_action('admin_enqueue_scripts', array(&$this, 'sobp_enqueue_admin_scripts_styles'));
 		add_action( 'restrict_manage_posts', array(&$this,'sobp_display_products_search_dropdown_restrict'));
 		add_filter( 'request', array(&$this,'sobp_filter_orders_request_by_product_type_and_category'));
 		add_filter( 'posts_where', array(&$this,'sobp_filter_orders_request_by_product'));
-		// Search orders Settings
-		add_action('admin_init', array( $this,'sobp_search_settings_init'));
-		add_action( 'admin_menu', array( $this, 'sobp_search_settings_menu' ), 20 );
+
 		// Reorders woocommerce sub menus
 		add_filter( 'menu_order', array( $this, 'sobp_menu_order' ) );
 		add_filter( 'custom_menu_order', array( $this, 'sobp_custom_menu_order' ) );
+    }
+
+	/**
+	 * Show action links on the plugin screen.
+	 *
+	 * @param mixed $links Plugin Action links.
+	 *
+	 * @return array
+	 */
+	public static function plugin_action_links( $links ) {
+		$action_links = array(
+			'settings' => '<a href="' . admin_url( 'admin.php?page=wc-search-orders-by-product-settings' ) . '" aria-label="' . esc_attr__( 'View plugin settings', wc_search_orders_by_product()->text_domain ) . '">' . esc_html__( 'Settings', wc_search_orders_by_product()->text_domain ) . '</a>',
+		);
+
+		return array_merge( $action_links, $links );
 	}
 
 	/**
 	 * Admin Scripts
 	 */
-	public function sobp_enqueue_admin_script() {
+	public function sobp_enqueue_admin_scripts_styles() {
 		global $WC_Search_Orders_By_Product;
 		$screen       = get_current_screen();
 		$screen_id    = $screen ? $screen->id : '';
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 
-		$WC_Search_Orders_By_Product->library->sobp_load_select2_lib();
-		wp_register_script('search_orders_by_product_admin_js', $WC_Search_Orders_By_Product->plugin_url.'assets/admin/js/admin.js', array('jquery', 'select2_js'), $WC_Search_Orders_By_Product->version, true);
+		wp_enqueue_script('sobp_select2_js', $WC_Search_Orders_By_Product->plugin_url . 'assets/admin/js/select2.full.min.js', array('jquery'), $WC_Search_Orders_By_Product->version, true);
+		wp_enqueue_style('sobp_select2_css',  $WC_Search_Orders_By_Product->plugin_url . 'assets/admin/css/select2.min.css', array(), $WC_Search_Orders_By_Product->version);
+		wp_register_script('search_orders_by_product_admin_js', $WC_Search_Orders_By_Product->plugin_url.'assets/admin/js/admin.js', array('jquery', 'sobp_select2_js'), $WC_Search_Orders_By_Product->version, true);
 		wp_localize_script( 'search_orders_by_product_admin_js', 'wc_products_select_params', array(
 			'i18n_no_matches'           => _x( 'No matches found', 'products select', $WC_Search_Orders_By_Product->text_domain ),
 			'i18n_ajax_error'           => _x( 'Loading failed', 'products select', $WC_Search_Orders_By_Product->text_domain ),
@@ -473,23 +506,6 @@ class WC_Search_Orders_By_Product_Admin {
 			return false;
 		}
 	}
-	
-	/**
-	 * Register search settings
-	 */
-	public function sobp_search_settings_init() {
-	    register_setting( 'sobp_search_options', 'sobp_settings', array($this, 'sobp_search_options_validate') );
-	}
-	
-	/**
-	 * Add admin menu page
-	 */
-	public function sobp_search_settings_menu() {
-	    global $WC_Search_Orders_By_Product;
-	    if ( current_user_can( 'manage_woocommerce' ) ) {
-			add_submenu_page( 'woocommerce', __( 'WC Search Orders By Product Settings', $WC_Search_Orders_By_Product->text_domain ),  __( 'WC Search Orders By Product Settings', $WC_Search_Orders_By_Product->text_domain ) , 'manage_woocommerce', 'wc-search-orders-by-product-settings', array( $this, 'sobp_search_settings_page' ) );
-		}
-	}
 
 	/**
 	 * Check if settings is enabled
@@ -503,41 +519,6 @@ class WC_Search_Orders_By_Product_Admin {
 
 		return $settings[$option];
 	}
-	
-	/**
-	 * Render settings page
-	 */
-	public function sobp_search_settings_page() {?>
-        <div class="wrap">
-            <h1>WC Search Orders By Product Settings</h1>
-            <?php settings_errors(); ?>
-            <div class="card">
-            <form action="options.php" method="post">
-                <?php settings_fields('sobp_search_options'); ?>
-                <?php $options = get_option('sobp_settings'); ?>
-                <table class="form-table">
-                    <tr>
-                        <td class="td-full">
-                            <label for="search_orders_by_product_type">
-                                <input name="sobp_settings[search_orders_by_product_type]" type="checkbox" id="search_orders_by_product_type" value="1"<?php checked('1', $options['search_orders_by_product_type']); ?> />
-                                <?php _e('Search Orders By Product Types'); ?>
-                            </label>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="td-full">
-                            <label for="search_orders_by_product_category">
-                                <input name="sobp_settings[search_orders_by_product_category]" type="checkbox" id="search_orders_by_product_category" value="1"<?php checked('1', $options['search_orders_by_product_category']); ?> />
-                                <?php _e('Search Orders By Product Categories'); ?>
-                            </label>
-                        </td>
-                    </tr>
-                </table>
-                <?php submit_button(); ?>
-            </form>
-            </div>
-        </div>
-	<?php }
 	
 	/**
 	 * Sanitize and validate input. Accepts an array, return a sanitized array.
@@ -580,4 +561,7 @@ class WC_Search_Orders_By_Product_Admin {
 	public function sobp_custom_menu_order() {
 		return current_user_can( 'manage_woocommerce' );
 	}
+
 }
+
+new WC_Search_Orders_By_Product_Admin();
