@@ -3,8 +3,8 @@
  * WC_Search_Orders_By_Product
  *
  * @package WC_Search_Orders_By_Product
- * @author      WC_Search_Orders_By_Product
- * @link        https://github.com/AkshayaDev
+ * @author      WPHEKA
+ * @link        https://wpheka.com/
  * @since       1.0
  * @version     1.0
  */
@@ -70,24 +70,24 @@ if ( ! class_exists( 'WC_Search_Orders_By_Product_Admin_Settings', false ) ) :
             global $WC_Search_Orders_By_Product;
             $options = get_option('sobp_settings');?>
             <div class="wrap">
-                <div class='aks-page-bar'>
+                <div class='wpheka-page-bar'>
                     <img class='logo' src='<?php echo $WC_Search_Orders_By_Product->plugin_url . 'assets/admin/images/control-panel-icon.png'; ?>' height='32px'>
-                    <h3><?php esc_html_e( 'WC Search Orders By Product Control', wc_search_orders_by_product()->text_domain ); ?></h3>
+                    <h3><?php esc_html_e( 'WPHEKA - WC Search Orders By Product', wc_search_orders_by_product()->text_domain ); ?></h3>
                 </div>
                 <hr class="wp-header-end" />
-                <div class='aks-page-wrapper'>
-                    <div class='aks-sidebar'>
+                <div class='wpheka-page-wrapper'>
+                    <div class='wpheka-sidebar'>
                         <?php
                         include plugin_dir_path( WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE ) . 'templates/admin/settings/settings-form-submit.php';
                             include plugin_dir_path( WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE ) . 'templates/admin/settings/sidebar-support.php';
                         ?>
                     </div>
-                    <div class='aks-main-content'>
-                        <div class='aks-box'>
-                            <div class='aks-box-title-bar'>
+                    <div class='wpheka-main-content'>
+                        <div class='wpheka-box'>
+                            <div class='wpheka-box-title-bar'>
                                 <h3><?php esc_html_e( 'Settings', wc_search_orders_by_product()->text_domain ); ?></h3>
                             </div>
-                            <div class='aks-box-content'>
+                            <div class='wpheka-box-content'>
                                 <div class='content mb22'>
                                     <p><?php esc_html_e( 'This WooCommerce extension automatically adds product search, product type and product category filter dropdown in WooCommerce Orders screen. You can find orders by typing just a few characters of your product name. As you start typing in the search input, you will see instant results popping up inside the dropdown menu. The auto listing of the matching products with same characters inside the dropdown will help you in typo tolerance or if you misspell the product name.', wc_search_orders_by_product()->text_domain ); ?>
                                     </p>
@@ -99,7 +99,7 @@ if ( ! class_exists( 'WC_Search_Orders_By_Product_Admin_Settings', false ) ) :
                 </div>
             </div>
             <script>
-            jQuery(document).on('click', '.aks-save-changes', function() {
+            jQuery(document).on('click', '.wpheka-save-changes', function() {
                 var element = jQuery(this);
 
                 var fd = new FormData(); // Currently empty

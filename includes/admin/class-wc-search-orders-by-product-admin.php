@@ -3,8 +3,8 @@
  * WC_Search_Orders_By_Product
  *
  * @package WC_Search_Orders_By_Product
- * @author      WC_Search_Orders_By_Product
- * @link        https://github.com/AkshayaDev
+ * @author      WPHEKA
+ * @link        https://wpheka.com/
  * @since       1.0
  * @version     1.0
  */

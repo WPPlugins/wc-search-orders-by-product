@@ -34,7 +34,21 @@ final class WC_Search_Orders_By_Product {
      *
      * @var string
      */
-    public $plugin_url;    
+    public $plugin_url;
+
+    /**
+     * WC_Search_Orders_By_Product api feedback url.
+     *
+     * @var string
+     */
+    public $api_feedback_url;
+
+    /**
+     * WC_Search_Orders_By_Product plugin name.
+     *
+     * @var string
+     */
+    public $plugin_name;  
 
     /**
      * The single instance of the class.
@@ -141,7 +155,9 @@ final class WC_Search_Orders_By_Product {
         }
         $plugin_data = get_plugin_data( WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE );
         $this->version = $plugin_data['Version'];
+        $this->plugin_name = $plugin_data['Name'];
         $this->plugin_url = trailingslashit(plugins_url('', WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE));
+        $this->api_feedback_url = 'https://wpheka.com/wp-json/wpheka/v1/plugins/feedback';
 
         $this->define( 'WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH', dirname( WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE ) . '/' );
         $this->define( 'WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_BASENAME', plugin_basename( WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_FILE ) );
@@ -188,16 +204,17 @@ final class WC_Search_Orders_By_Product {
          * Core classes.
          */
 
-        // Include admin class
-        if ( $this->is_request( 'admin' ) ) {
-            include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/class-wc-search-orders-by-product-admin.php';
-            include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/settings/class-wc-search-orders-by-product-admin-settings.php';
-        }
-
         // Include ajax class
         if ( $this->is_request( 'ajax' ) ) {
             include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/class-wc-search-orders-by-product-admin-ajax.php';            
         }        
+
+        // Include admin class
+        if ( $this->is_request( 'admin' ) ) {
+            include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/class-wc-search-orders-by-product-admin.php';
+            include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/settings/class-wc-search-orders-by-product-admin-settings.php';
+            include_once WC_SEARCH_ORDERS_BY_PRODUCT_PLUGIN_ABSPATH . 'includes/admin/class-wc-search-orders-by-product-deactivation-popup.php';
+        }   
 
     } 
 
