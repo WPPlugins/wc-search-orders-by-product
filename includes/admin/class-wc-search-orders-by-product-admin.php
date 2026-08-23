@@ -46,7 +46,7 @@ class WC_Search_Orders_By_Product_Admin
     public static function plugin_action_links($links)
     {
         $action_links = array(
-            'settings' => '<a href="' . admin_url('admin.php?page=wc-search-orders-by-product-settings') . '" aria-label="' . esc_attr__('View plugin settings', wc_search_orders_by_product()->text_domain) . '">' . esc_html__('Settings', wc_search_orders_by_product()->text_domain) . '</a>',
+            'settings' => '<a href="' . admin_url('admin.php?page=wc-search-orders-by-product-settings') . '" aria-label="' . esc_attr__('View plugin settings', 'wc-search-orders-by-product') . '">' . esc_html__('Settings', 'wc-search-orders-by-product') . '</a>',
         );
 
         return array_merge($action_links, $links);
@@ -71,9 +71,17 @@ class WC_Search_Orders_By_Product_Admin
     {
         global $WC_Search_Orders_By_Product;
 
+        /*
+         * Every $_GET read in this method renders the current filter state on
+         * the orders list screen. None of them change anything, so a nonce would
+         * protect nothing -- WooCommerce's own order filters read their values
+         * the same way. Each is still sanitised on the way in.
+         */
         $product_name = '';
         $product_id = '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filter display, no state change.
         if (! empty($_GET['product_id'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filter display, no state change.
             $product_id = absint($_GET['product_id']);
             $product = wc_get_product($product_id);
             if ($product) {
@@ -81,18 +89,20 @@ class WC_Search_Orders_By_Product_Admin
             }
         }
         ?>
-        <select class="wc-product-search" id="product_id" name="product_id" data-placeholder="<?php esc_attr_e('Search for a product&hellip;', $WC_Search_Orders_By_Product->text_domain); ?>" data-allow_clear="true">
-            <option value="<?php echo esc_attr($product_id); ?>" selected="selected"><?php echo htmlspecialchars(wp_kses_post($product_name)); // htmlspecialchars to prevent XSS when rendered by selectWoo. ?></option>
+        <select class="wc-product-search" id="product_id" name="product_id" data-placeholder="<?php esc_attr_e('Search for a product&hellip;', 'wc-search-orders-by-product'); ?>" data-allow_clear="true">
+            <option value="<?php echo esc_attr($product_id); ?>" selected="selected"><?php echo esc_html($product_name); // Encoded, not filtered: selectWoo renders this as HTML. ?></option>
         </select>
         <?php
         // Product type filtering.
         if ($this->is_sobp_search_settings_active('search_orders_by_product_type')) {?>
             <select name="search_product_type" id="dropdown_product_type">
-                <option value=""><?php esc_attr_e('Filter by product types', $WC_Search_Orders_By_Product->text_domain); ?></option>
+                <option value=""><?php esc_html_e('Filter by product types', 'wc-search-orders-by-product'); ?></option>
                 <?php foreach (wc_get_product_types() as $value => $label) { ?>
-                    <option value="<?php echo esc_attr($value); ?>" <?php if (isset($_GET['search_product_type'])) {
-                        echo selected($_GET['search_product_type'], $value, false);
-                                   } ?>><?php echo esc_html($label); ?></option>
+                    <?php
+                    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filter display, no state change.
+                    $selected_type = isset($_GET['search_product_type']) ? sanitize_text_field(wp_unslash($_GET['search_product_type'])) : '';
+                    ?>
+                    <option value="<?php echo esc_attr($value); ?>" <?php echo selected($selected_type, $value, false); ?>><?php echo esc_html($label); ?></option>
                 <?php } ?>
             </select>
         <?php }
@@ -106,10 +116,14 @@ class WC_Search_Orders_By_Product_Admin
             }
             ?>
             <select name='search_product_cat' class='dropdown_product_cat'>
-                <option value=""><?php echo esc_html__('Filter by product category', $WC_Search_Orders_By_Product->text_domain); ?></option>
+                <option value=""><?php echo esc_html__('Filter by product category', 'wc-search-orders-by-product'); ?></option>
                 <?php if (! empty($product_categories)) : ?>
                     <?php foreach ($product_categories as $cat_id => $cat_name) : ?>
-                        <option value="<?php echo esc_attr($cat_id); ?>" <?php echo isset($_GET['search_product_cat']) ? selected($cat_id, absint($_GET['search_product_cat']), false) : ''; ?>>
+                        <?php
+                        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filter display, no state change.
+                        $selected_cat = isset($_GET['search_product_cat']) ? absint($_GET['search_product_cat']) : 0;
+                        ?>
+                        <option value="<?php echo esc_attr($cat_id); ?>" <?php echo selected($cat_id, $selected_cat, false); ?>>
                             <?php echo esc_html($cat_name); ?>
                         </option>
                     <?php endforeach; ?>
@@ -157,12 +171,17 @@ class WC_Search_Orders_By_Product_Admin
         $statuses_sql = implode("','", array_map('esc_sql', $statuses));
         $order_table    = OrdersTableDataStore::get_orders_table_name();
 
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        // $statuses_sql is esc_sql()ed above and $order_table comes from
+        // WooCommerce's own data store. Neither an IN list nor a table
+        // identifier can be a prepare() placeholder.
         $sql = "SELECT id 
 		FROM {$order_table}
         WHERE type = 'shop_order'
 		AND status IN ('{$statuses_sql}')";
 
         return $wpdb->get_col($sql);
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -196,7 +215,21 @@ class WC_Search_Orders_By_Product_Admin
         $order_id_list   = self::get_sanitized_id_list($order_ids);
         $product_id_list = self::get_sanitized_id_list($product_ids);
 
+        /*
+         * An empty list would render as `IN ( )`, which is a MySQL syntax error
+         * rather than a query matching nothing -- verified against the database.
+         * $order_ids arrives from an earlier query, so a store with no matching
+         * orders reaches here legitimately.
+         */
+        if ('' === $order_id_list || '' === $product_id_list) {
+            return array();
+        }
+
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Variables are sanitized via get_sanitized_id_list
+        // Every id in these lists is absint()ed by get_sanitized_id_list(),
+        // and an IN list cannot be a prepare() placeholder. A phpcs:ignore
+        // applies only to the following line, so the interpolations inside
+        // the string need a disable/enable pair instead.
         return $wpdb->get_col(
             "SELECT DISTINCT order_id
 			FROM {$wpdb->prefix}woocommerce_order_items items
@@ -225,8 +258,23 @@ class WC_Search_Orders_By_Product_Admin
         $order_id_list   = self::get_sanitized_id_list($order_ids);
         $product_id_list = self::get_sanitized_id_list($product_ids);
 
+        /*
+         * An empty list would render as `IN ( )`, which is a MySQL syntax error
+         * rather than a query matching nothing -- verified against the database.
+         * $order_ids arrives from an earlier query, so a store with no matching
+         * orders reaches here legitimately.
+         */
+        if ('' === $order_id_list || '' === $product_id_list) {
+            return array();
+        }
+
         // Note: In HPOS mode, order items are still stored in the traditional tables
         // Only the main order data moved to wc_orders table
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        // Every id in these lists is absint()ed by get_sanitized_id_list(),
+        // and an IN list cannot be a prepare() placeholder. A phpcs:ignore
+        // applies only to the following line, so the interpolations inside
+        // the string need a disable/enable pair instead.
         return $wpdb->get_col(
             "SELECT DISTINCT order_id
 			FROM {$wpdb->prefix}woocommerce_order_items items
@@ -237,6 +285,7 @@ class WC_Search_Orders_By_Product_Admin
 			AND im.meta_value IN ( {$product_id_list} )
 		"
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
     }
 
 
@@ -257,6 +306,21 @@ class WC_Search_Orders_By_Product_Admin
         $order_id_list    = self::get_sanitized_id_list($order_ids);
         $product_cat_list = self::get_sanitized_id_list($product_categories);
 
+        /*
+         * An empty list would render as `IN ( )`, which is a MySQL syntax error
+         * rather than a query matching nothing -- verified against the database.
+         * $order_ids arrives from an earlier query, so a store with no matching
+         * orders reaches here legitimately.
+         */
+        if ('' === $order_id_list || '' === $product_cat_list) {
+            return array();
+        }
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        // Every id in these lists is absint()ed by get_sanitized_id_list(),
+        // and an IN list cannot be a prepare() placeholder. A phpcs:ignore
+        // applies only to the following line, so the interpolations inside
+        // the string need a disable/enable pair instead.
         return $wpdb->get_col(
             "SELECT DISTINCT order_id
 			FROM {$wpdb->prefix}woocommerce_order_items items
@@ -270,6 +334,7 @@ class WC_Search_Orders_By_Product_Admin
 			AND tt.term_id IN ( {$product_cat_list} )
 		"
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -287,7 +352,20 @@ class WC_Search_Orders_By_Product_Admin
         $order_id_list   = self::get_sanitized_id_list($order_ids);
         $product_cat_ids = self::get_sanitized_id_list($product_categories);
 
+        /*
+         * An empty list would render as `IN ( )`, which is a MySQL syntax error
+         * rather than a query matching nothing -- verified against the database.
+         * $order_ids arrives from an earlier query, so a store with no matching
+         * orders reaches here legitimately.
+         */
+        if ('' === $order_id_list || '' === $product_cat_ids) {
+            return array();
+        }
+
         // Note: In HPOS mode, order items are still stored in the traditional tables
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        // Both id lists are absint()ed by get_sanitized_id_list(); an IN list
+        // cannot be a prepare() placeholder.
         $sql = "
 			SELECT DISTINCT order_id
 			FROM {$wpdb->prefix}woocommerce_order_items items
@@ -302,6 +380,7 @@ class WC_Search_Orders_By_Product_Admin
 		";
 
         return $wpdb->get_col($sql);
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
     }
 
     /**
@@ -352,6 +431,9 @@ class WC_Search_Orders_By_Product_Admin
         $order_table = OrdersTableDataStore::get_orders_table_name();
 
         // Note: In HPOS mode, order items are still stored in the traditional tables
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+        // The values here are prepared. $order_table is WooCommerce's own
+        // orders table name, and a table identifier cannot be a placeholder.
         $product_type_order_ids = $wpdb->get_col(
             $wpdb->prepare(
                 "
@@ -375,6 +457,7 @@ class WC_Search_Orders_By_Product_Admin
                 $product_type
             )
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 
         return $product_type_order_ids;
     }
@@ -389,6 +472,8 @@ class WC_Search_Orders_By_Product_Admin
     {
         global $typenow;
 
+        self::count_filtered_search();
+
         if (in_array($typenow, wc_get_order_types('order-meta-boxes'), true)) {
             // return $query_vars on trash orders page.
             if (! empty($query_vars['post_status']) && ('trash' == $query_vars['post_status'])) {
@@ -398,6 +483,11 @@ class WC_Search_Orders_By_Product_Admin
             $order_ids = self::get_order_ids();
 
             // filter order IDs based on additional filtering criteria (products, product categories and product type).
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended
+            // These are the admin order-list filter values. The screen is
+            // reached by following a GET link, so there is no nonce to verify,
+            // and nothing here changes state -- the values only narrow a query.
+            // Each is unslashed and sanitized at the point of use.
             if (! empty($_GET['search_product_type'])) {
                 $order_ids = self::order_ids_by_product_type(sanitize_text_field(wp_unslash($_GET['search_product_type'])));
             }
@@ -409,6 +499,8 @@ class WC_Search_Orders_By_Product_Admin
             if (! empty($order_ids) && ! empty($_GET['search_product_cat'])) {
                 $order_ids = self::filter_orders_containing_product_categories($order_ids, sanitize_text_field(wp_unslash($_GET['search_product_cat'])));
             }
+
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
             if (empty($order_ids)) {
                 $query_vars['post__in'] = array( 0 );
@@ -423,6 +515,9 @@ class WC_Search_Orders_By_Product_Admin
 
     function sobp_filter_orders_hpos($order_data, $query, $sql)
     {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        // Same as sobp_filter_orders above: admin order-list filter values,
+        // arrived at by a GET link, narrowing a query and changing nothing.
         if (empty($_GET['search_product_type']) && empty($_GET['product_id']) && empty($_GET['search_product_cat'])) {
             return $order_data; // Let WooCommerce run the default query
         }
@@ -440,6 +535,8 @@ class WC_Search_Orders_By_Product_Admin
         if (! empty($order_ids) && ! empty($_GET['search_product_cat'])) {
             $order_ids = self::filter_orders_containing_product_categories_hpos($order_ids, sanitize_text_field(wp_unslash($_GET['search_product_cat'])));
         }
+
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         if (empty($order_ids)) {
             return array( [], null, null );
@@ -460,13 +557,44 @@ class WC_Search_Orders_By_Product_Admin
      */
     public function is_sobp_search_settings_active($option)
     {
-        $settings = get_option('sobp_settings');
+        $settings = wc_search_orders_by_product_settings();
 
-        if (empty($settings)) {
-            return false;
+        // Was `return $settings[ $option ]`, which warned on a missing key and
+        // returned an int despite the documented boolean.
+        return ! empty($settings[ $option ]);
+    }
+
+    /**
+     * Count order screens where this plugin actually filtered something.
+     *
+     * Feeds the review prompt's threshold, so the ask follows the plugin having
+     * done its job rather than time having passed.
+     *
+     * Stops writing once the threshold is met, so this costs a handful of option
+     * writes over the life of the install rather than one per order-screen load.
+     *
+     * @since 3.3
+     * @return void
+     */
+    public static function count_filtered_search()
+    {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        // The same admin order-list filter values sobp_filter_orders reads.
+        // Only their presence is used, and nothing from them is stored.
+        $filtering = !empty($_GET['search_product_type']) || !empty($_GET['product_id']) || !empty($_GET['search_product_cat']);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+        if (!$filtering) {
+            return;
         }
 
-        return $settings[ $option ];
+        $count = (int) get_option('sobp_filtered_search_count', 0);
+
+        if ($count >= 3) {
+            return;
+        }
+
+        update_option('sobp_filtered_search_count', $count + 1, false);
     }
 }
 
