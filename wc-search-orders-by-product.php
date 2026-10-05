@@ -5,10 +5,10 @@
  * Description: The <code><strong>WC Search Orders By Product</strong></code> plugin helps you search your WooCommerce orders by product name, type and category.
  * Author: WPHEKA
  * Author URI: https://www.wpheka.com/
- * Version: 3.4
+ * Version: 3.5
  * Requires at least: 6.5
  * Requires PHP: 8.1
- * Tested up to: 7.1
+ * Tested up to: 7.1.2
  * Requires Plugins: woocommerce
  * WC requires at least: 3.0
  * WC tested up to: 11.1.2
